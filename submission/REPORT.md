@@ -167,11 +167,11 @@ Bảng Phần C (`results/branch.csv`):
 - **C5.** Theo cột `plan` (`results/branch.csv`), Qdrant tính exact bằng quét payload index ở chi nhánh 18 (1 864 điểm khớp) và 95 (358 điểm), vì dưới `full_scan_threshold` ≈ 2 560; ở chi nhánh 1 (17 605 điểm) nó duyệt HNSW có lọc (xấp xỉ, dù recall đo được là 1,0000 trong một lần chạy). Đây cùng ý với luật ở C2: ít điểm khớp thì quét chính xác, nhiều thì dùng ANN; số đo chỉ xác nhận hai phía của ngưỡng (1 864 và 17 605 điểm), còn con số 2 500 ở C2 là tôi lấy theo cỡ ngưỡng của Qdrant, không phải suy ra từ số đo. Qdrant không có RLS nên cần một lớp bắt buộc: API gateway hoặc service riêng lấy `branch_id` từ JWT đã ký của người dùng và luôn chèn filter, chặn truy cập thẳng vào Qdrant (hoặc collection riêng mỗi chi nhánh, hoặc JWT có ràng buộc ở phía Qdrant nếu phiên bản hỗ trợ, chưa kiểm). Cái giá: cô lập nằm ở mã ứng dụng chứ không ở cơ sở dữ liệu, một lỗi gateway là rò chéo và cần bộ kiểm thử CI riêng cho lớp này; collection riêng cho 100 chi nhánh nhân số collection, index, bản sao lưu và giám sát lên 100 lần và làm truy vấn liên chi nhánh phải gom nhiều collection.
 
 ## Phần D: cuộc đua giờ cao điểm
-
+ 
 Dòng leaderboard tốt nhất (`results/leaderboard.csv`) và `results/race-2A202603662-qd-int8-20261207-204054.json`: `qd-int8`, `--opt` mặc định, `--set ef=64`, QPS = 2237,3, p99 = 16,08 ms, recall@10 = 0,9526, ghost = 0, lỗi = 0, `slo_met = True`, 16 client, đây là lượt `race` 1/3 (`results/race-attempts.csv`). Cấu hình trong `submission/race-config.json` khớp dòng này.
-
+ 
 Các lượt dượt `churn` trước đó (`results/churn-qd-int8-*.json`, 8 client):
-
+ 
 | `ef` | QPS | p99 (ms) | recall | insert lag p99 (s) | erasure lag p99 (s) |
 |---:|---:|---:|---:|---:|---:|
 | 32 | 2528,0 | 7,35 | 0,9101 | 0,095 | 0,081 |
@@ -180,15 +180,15 @@ Các lượt dượt `churn` trước đó (`results/churn-qd-int8-*.json`, 8 cl
 | 48 | 2057,3 | 8,26 | 0,9345 | 0,134 | 0,184 |
 | 64 | 2052,8 | 7,75 | 0,9513 | 0,095 | 0,081 |
 | 64 | 2015,8 | 8,06 | 0,9519 | 0,093 | 0,073 |
-
+ 
 `insert_lag_p99_s`: 0,104 · `erasure_lag_p99_s`: 0,094 · `write_ratio`: 0,996 (insert 2 995/3 000, xoá 239/240 khách, 656 dòng)
-
+ 
 Năm câu giải thích, mỗi câu dẫn số đo Phần A–C:
-1. _(điền)_
-2. _(điền)_
-3. _(điền)_
-4. _(điền)_
-5. _(điền)_
+1. **Engine `qd-int8`, nhờ độ trễ ở tải đồng thời, ở cùng recall.** Ở recall ≥ 0,90 thấp nhất `qd-int8` 2 851,4 QPS so với 3 012,5 của `pg-hnsw` (−5,3%, trong nhiễu 21% của B2), nên chênh đó không đáng dựa vào (`results/sweep.csv`). Ở cùng recall khoảng 0,95 (8 client): `qd-int8` `ef=64` (recall 0,9487) đạt 2 637,5–3 230,2 QPS và p99 = 4,54–5,44 ms qua bốn lần đo, so với `pg-hnsw` `ef_search=40` (recall 0,9549) 2 163,1 QPS và p99 = 7,45 ms (một lần đo): QPS cao hơn 22–49% (mức thấp nhất sát ngưỡng nhiễu) và p99 thấp hơn khoảng 27–39%. `ramp` 16 client cùng hướng (3 328,3 so với 2 107,8 QPS, p99 = 9,96 so với 18,16 ms; `results/ramp.csv`, dòng 13 và 6), nhưng hai bên dùng núm khác nhau (`ef=48` so với `ef_search=40`, recall không bằng nhau) nên mức +58% bị phóng đại. Cơ chế: `pg-hnsw` bão hoà CPU từ 8 client (srvCPU 3,89), còn `qd-int8` đầu gối ở 16–32 client (A3). `pg-vchordrq` thấp hơn khoảng 36% ở cùng recall và `pg-halfvec` không nhanh hơn (B1, B2).
+2. **`ef=64`, vì cùng độ trễ nhưng có biên recall.** Ở `churn` 8 client (`results/churn-qd-int8-*.json`), `ef=32` cho recall 0,9101 và 0,9082 (chỉ hơn ngưỡng 0,90 khoảng 0,8 điểm), `ef=48` cho 0,9375 và 0,9345, `ef=64` cho 0,9513 và 0,9519 (race: 0,9526). QPS trung bình hai lượt là 2 348 (`ef=32`) so với 2 034 (`ef=64`), thấp hơn 13%, chưa vượt nhiễu 21% của B2, và p99 không có xu hướng rõ (7,35–8,31 ms ở cả `ef=32` và `ef=64`), nên tôi nhận thêm khoảng 4 điểm recall gần như không mất gì đo được. Biên này có ích vì giảng viên chạy lại trên máy khác, nơi recall sát ngưỡng có thể trượt (`docs/LAB.md` mục 8); chưa chạy `race` ở `ef=48` để kiểm.
+3. **Biên với SLO nhỏ nhất là p99, và đã gần gấp đôi khi lên 16 client.** `race` cho p99 = 16,08 ms so với 25 ms (dùng 64% ngân sách), recall 0,9526 so với 0,90, nhưng p99 ở `churn` 8 client chỉ 8,06 ms (gấp 2,0 lần), khớp với `ramp` (5,43 ms ở 8 client lên 9,96 ms ở 16, gấp 1,8 lần) vì 16 client nằm đầu vùng đầu gối (A3); thêm client thì biên mất nhanh (ở 32 client `ramp` thuần đọc đã 20,56 ms, suy luận là có ghi/xoá sẽ sát hoặc vượt 25 ms). Giới hạn: QPS trong lượt race giảm từ 2 827,6 (giây 0) xuống 1 723,2 (giây 55), thấp hơn 39% (`results/race-2A202603662-qd-int8-20261207-204054.json`, `timeline_p99`), nên 2 237,3 là trung bình của một xu hướng giảm, và cuối lượt có 2 339 điểm mới chưa vào index (`live_rows` 97 339, `indexed` 95 000; giả thuyết là chúng làm chậm tìm kiếm, chưa kiểm); thêm vào đó closed loop đánh giá thấp đuôi (A1, A3) và chỉ có một lượt đo.
+4. **Độ tươi và xoá không phải nút thắt.** Insert lag p99 = 0,104 s (so với 2 s, khoảng 5%), erasure lag p99 = 0,094 s, 0 ghost, ghi 2 995 trong 3 000 hồ sơ và xoá 239 trong 240 khách (656 dòng), `write_ratio` = 0,996 (`results/race-*.json`, `results/leaderboard.csv`); số dòng sống sau lượt khớp phép tính 95 000 + 2 995 − 656 = 97 339, nên không mất ghi hay xoá. Luật độ tươi 2 s tồn tại vì hồ sơ gian lận trong bộ nhớ già đi (B3d: tỉ lệ gian lận từ 0,00225 ở tuần 0 lên 0,02815 ở tuần 4, gấp khoảng 12,5 lần), và lag 0,1 s cho thấy ca gian lận mới vào bộ nhớ gần như tức thì. Cùng độ trễ cỡ 0,1 s so với thời hạn xoá 20 ngày (`docs/LAB.md` mục 9) thì nút thắt của yêu cầu xoá nằm ở quy trình chứ không ở kỹ thuật, nên tôi dồn biên cho recall và p99 (câu 2, 3). Qdrant dọn dữ liệu đã xoá bằng optimizer nền (`maintenance: optimizer (auto vacuum/merge)` trong `churn-*.json`); ghost bằng 0 cho thấy kết quả đã loại điểm xoá, còn việc dữ liệu biến mất vật lý khỏi đĩa tôi chưa đo.
+5. **Lọc theo chi nhánh ủng hộ `qd-int8` về chất lượng ở chi nhánh nhỏ, nhưng chuyển rủi ro sang lớp ứng dụng.** `race` không đo lọc chi nhánh hay rò chéo (`docs/LAB.md` mục 8), nên bằng chứng nằm ở Phần C (`results/branch.csv`). So với đối thủ công bằng `rls-iterative` (fill 1,00 như Qdrant): ở chi nhánh 18 Qdrant có recall 1,0000 so với 0,9087 và p99 = 3,21 ms so với 10,08 ms (gần 3 lần); ở chi nhánh 1 recall 1,0000 so với 0,9180 nhưng p99 = 3,71 ms so với 2,37 ms (Qdrant chậm hơn, chênh dưới 2 lần nên chưa kết luận); ở chi nhánh 95 hai bên ngang nhau (2,36 so với 2,52 ms). Lợi thế của Qdrant vì thế là recall cao hơn 8–9 điểm và p99 thấp hơn ở chi nhánh cỡ 1%, do nó lọc ngay trong lúc duyệt đồ thị hoặc quét payload index (C5); so với `post-filter` và `rls` trần (fill 0,385 và 0,046) thì khác biệt lớn hơn nhiều nhưng đó là chế độ hỏng đã biết. Đổi lại Qdrant không có RLS, nên cô lập chi nhánh phụ thuộc gateway bắt buộc chèn filter (C5), một rủi ro mà tám phép thử `leak` của Postgres (C4) không bao phủ.
 
 ## Phần E: memo kiến trúc cho hội đồng rủi ro (tối đa 1 trang)
 
