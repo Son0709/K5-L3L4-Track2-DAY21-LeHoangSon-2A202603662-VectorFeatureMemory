@@ -1,0 +1,22 @@
+ts,mode,branch,share,target_share,k,ef,fill,recall,p50_ms,p99_ms,foreign_rows,plan
+2026-12-07 19:27:06,post-filter,1,0.0978,0.1,10,40,0.385,0.3647,0.568,1.013,0,HNSW index scan
+2026-12-07 19:27:07,iterative-strict,1,0.0978,0.1,10,40,1.0,0.918,0.861,2.034,0,HNSW index scan
+2026-12-07 19:27:07,iterative-relaxed,1,0.0978,0.1,10,40,1.0,0.9267,0.828,1.18,0,HNSW index scan
+2026-12-07 19:27:10,exact-btree,1,0.0978,0.1,10,40,1.0,1.0,8.389,15.211,0,btree bitmap + sort
+2026-12-07 19:27:10,rls,1,0.0978,0.1,10,40,0.385,0.3647,1.342,1.871,0,HNSW index scan
+2026-12-07 19:27:11,rls-iterative,1,0.0978,0.1,10,40,1.0,0.918,1.589,2.368,0,HNSW index scan
+2026-12-07 19:27:11,qdrant,1,0.0978,0.1,10,40,1.0,1.0,2.676,3.707,0,"qdrant filtered HNSW: 17605 points match, full_scan_threshold ~2560 vectors"
+2026-12-07 19:27:12,post-filter,18,0.0104,0.01,10,40,0.046,0.045,0.547,1.992,0,HNSW index scan
+2026-12-07 19:27:13,iterative-strict,18,0.0104,0.01,10,40,1.0,0.9087,3.382,8.211,0,HNSW index scan
+2026-12-07 19:27:14,iterative-relaxed,18,0.0104,0.01,10,40,1.0,0.942,3.675,7.81,0,HNSW index scan
+2026-12-07 19:27:15,exact-btree,18,0.0104,0.01,10,40,1.0,1.0,1.794,2.61,0,btree bitmap + sort
+2026-12-07 19:27:15,rls,18,0.0104,0.01,10,40,0.046,0.045,1.308,1.608,0,HNSW index scan
+2026-12-07 19:27:17,rls-iterative,18,0.0104,0.01,10,40,1.0,0.9087,4.368,10.079,0,HNSW index scan
+2026-12-07 19:27:17,qdrant,18,0.0104,0.01,10,40,1.0,1.0,1.667,3.211,0,"qdrant payload-index scan (exact): 1864 points match, full_scan_threshold ~2560 vectors"
+2026-12-07 19:27:17,post-filter,95,0.002,0.002,10,40,1.0,1.0,0.555,0.99,0,btree bitmap + sort
+2026-12-07 19:27:18,iterative-strict,95,0.002,0.002,10,40,1.0,1.0,0.548,0.814,0,btree bitmap + sort
+2026-12-07 19:27:18,iterative-relaxed,95,0.002,0.002,10,40,1.0,1.0,0.615,1.118,0,btree bitmap + sort
+2026-12-07 19:27:18,exact-btree,95,0.002,0.002,10,40,1.0,1.0,0.582,0.893,0,btree bitmap + sort
+2026-12-07 19:27:18,rls,95,0.002,0.002,10,40,1.0,1.0,1.405,3.67,0,btree bitmap + sort
+2026-12-07 19:27:19,rls-iterative,95,0.002,0.002,10,40,1.0,1.0,1.341,2.516,0,btree bitmap + sort
+2026-12-07 19:27:19,qdrant,95,0.002,0.002,10,40,1.0,1.0,1.115,2.359,0,"qdrant payload-index scan (exact): 358 points match, full_scan_threshold ~2560 vectors"
